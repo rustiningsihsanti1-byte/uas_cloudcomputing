@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bucket Storage - Universitas Pamulang</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui', 'Segoe UI', 'sans-serif'] } } } };
+  </script>
+  <style>
+    dialog::backdrop { background: rgba(15, 23, 42, .5); backdrop-filter: blur(2px); }
+    mark { background: #fde68a; border-radius: 4px; padding: 0 2px; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200">
+    <div class="mx-auto max-w-7xl px-4 py-3 flex flex-wrap items-center gap-3">
+      <button id="btnMenu" class="lg:hidden p-2 -ml-2 rounded-lg hover:bg-slate-100" aria-label="Menu bucket">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <div class="flex items-center gap-3 mr-auto">
+        <div class="grid place-items-center w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-blue-600 text-white shadow-sm">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.9-9.9A6 6 0 103 15z"/></svg>
+        </div>
+        <div class="leading-tight">
+          <h1 class="font-bold text-lg">Bucket Storage</h1>
+          <p class="hidden sm:block text-xs text-slate-500">Penyimpanan dokumen akademik berbasis cloud</p>
+        </div>
+      </div>
+
+      <form id="searchForm" autocomplete="off" class="flex w-full md:w-auto md:min-w-[460px] gap-2 order-last md:order-none">
+        <div class="relative flex-1">
+          <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="M21 21l-4.3-4.3"/></svg>
+          <input id="searchInput" type="search" placeholder="Cari file berdasarkan nama..." aria-label="Cari file"
+                 class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400">
+        </div>
+        <select id="searchScope" aria-label="Lingkup pencarian" class="hidden sm:block max-w-[160px] rounded-xl border border-slate-200 bg-white px-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400">
+          <option value="">Semua bucket</option>
+        </select>
+        <button class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition">Cari</button>
+      </form>
+    </div>
+  </header>
+
+  <div class="mx-auto max-w-7xl px-4 py-6 lg:grid lg:grid-cols-[280px_1fr] lg:gap-6">
+
+    <!-- Overlay mobile -->
+    <div id="overlay" class="fixed inset-0 z-30 bg-slate-900/40 hidden lg:hidden"></div>
+
+    <!-- Sidebar -->
+    <aside id="side" class="fixed lg:static inset-y-0 left-0 z-40 w-72 lg:w-auto -translate-x-full lg:translate-x-0 transition-transform duration-200
+                            bg-white lg:bg-transparent p-4 lg:p-0 overflow-y-auto shadow-xl lg:shadow-none">
+      <div class="lg:rounded-2xl lg:bg-white lg:border lg:border-slate-200 lg:p-4 lg:shadow-sm lg:sticky lg:top-24">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-semibold">Bucket</h2>
+          <button id="btnNewBucket" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium transition">
+            <span class="text-base leading-none">+</span> Baru
+          </button>
+        </div>
+        <ul id="bucketList" class="space-y-1.5"></ul>
+      </div>
+    </aside>
+
+    <!-- Konten -->
+    <main class="mt-0 min-w-0">
+      <!-- Kosong -->
+      <section id="viewEmpty" class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 sm:p-16 text-center">
+        <div class="mx-auto mb-4 grid place-items-center w-16 h-16 rounded-2xl bg-indigo-50 text-indigo-500 text-3xl">🪣</div>
+        <h2 class="font-semibold text-lg">Pilih bucket untuk memulai</h2>
+        <p class="text-slate-500 text-sm mt-1">Pilih salah satu bucket di menu kiri, atau buat bucket baru.</p>
+        <button id="btnOpenMenu2" class="lg:hidden mt-4 px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-medium">Lihat daftar bucket</button>
+      </section>
+
+      <!-- Bucket -->
+      <section id="viewBucket" hidden class="rounded-2xl bg-white border border-slate-200 shadow-sm">
+        <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center gap-3">
+          <nav id="crumbs" class="flex flex-wrap items-center gap-1 text-sm font-semibold mr-auto min-w-0"></nav>
+          <div class="flex flex-wrap gap-2">
+            <button id="btnNewFolder" class="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-sm transition">+ Folder</button>
+            <button id="btnUpload" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition">⬆ Unggah File</button>
+            <button id="btnDelBucket" class="px-3 py-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 text-sm transition">Hapus Bucket</button>
+            <input id="fileInput" type="file" multiple hidden accept=".pdf,.docx,.xlsx,.jpg,.jpeg,.png,.pptx">
+          </div>
+        </div>
+
+        <div class="p-4 sm:p-5">
+          <div id="drop" class="rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 py-6 px-4 text-center text-sm text-slate-500 transition cursor-pointer">
+            <span class="font-medium text-indigo-600">Seret &amp; lepas file di sini</span> atau klik untuk memilih
+            <div class="text-xs mt-1">PDF, DOCX, XLSX, JPG · maks. 10 MB per file</div>
+          </div>
+          <ul id="rows" class="mt-4 divide-y divide-slate-100"></ul>
+        </div>
+      </section>
+
+      <!-- Hasil pencarian -->
+      <section id="viewSearch" hidden class="rounded-2xl bg-white border border-slate-200 shadow-sm">
+        <div class="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between gap-3">
+          <h2 id="searchTitle" class="font-semibold"></h2>
+          <button id="btnCloseSearch" class="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-sm">Tutup</button>
+        </div>
+        <ul id="searchRows" class="p-2 sm:p-3 divide-y divide-slate-100"></ul>
+      </section>
+    </main>
+  </div>
+
+  <!-- Dialog -->
+  <dialog id="dlg" class="rounded-2xl p-0 w-[92vw] max-w-md shadow-2xl">
+    <form method="dialog" id="dlgForm" class="p-6">
+      <h3 id="dlgTitle" class="font-semibold text-lg"></h3>
+      <p id="dlgMsg" class="text-sm text-slate-500 mt-1"></p>
+      <input id="dlgInput" class="mt-4 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400">
+      <div class="mt-6 flex justify-end gap-2">
+        <button value="cancel" class="px-4 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-sm">Batal</button>
+        <button id="dlgOk" value="ok" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium">OK</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" hidden class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 max-w-[90vw] rounded-xl px-4 py-2.5 text-sm text-white shadow-lg bg-slate-900"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
